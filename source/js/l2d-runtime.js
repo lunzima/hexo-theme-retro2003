@@ -1,15 +1,15 @@
 (function () {
   /* 两态共用的观感常量：兜底图与模型墨迹用同一组数，「严格对齐 metric」由构造保证。
-       MASCOT_H     = 160.59 —— 画的可见高度（原图 600×337、画高 246，× 220/337）。
-       MASCOT_RIGHT = 153    —— 画距视口右缘，取自原图右侧透明留白 235 × 0.652819 ≈ 153.4。
+       MASCOT_H     = 160.59，画的可见高度（原图 600×337、画高 246，× 220/337）。
+       MASCOT_RIGHT = 153，画距视口右缘，取自原图右侧透明留白 235 × 0.652819 ≈ 153.4。
                                不是贴角（用户定的位置），容器与模型墨迹都用它。
-       MASCOT_BOTTOM = 0     —— 贴底。
-     同高时宽差 0.79px（兜底画 133/246 vs 墨迹 107/197，本就是同一角色）—— 如实留下，
+       MASCOT_BOTTOM = 0，贴底。
+     同高时宽差 0.79px（兜底画 133/246 vs 墨迹 107/197，本就是同一角色），如实留下，
      禁止拉伸抹平。口径：「距右缘」按 clientWidth（可用宽度），不是 innerWidth
      （差一个滚动条宽）。 */
   var MASCOT_H = 160.59, MASCOT_RIGHT = 153, MASCOT_BOTTOM = 0;
 
-  /* 站点相关的量一律取自主题配置 —— mascot.ejs 在容器前面输出 window.__L2D__：
+  /* 站点相关的量一律取自主题配置。mascot.ejs 在容器前面输出 window.__L2D__：
        libs       要加载的库地址，按加载顺序（见下面 LOAD 那处的顺序约束）
        model_base 模型目录，里面要有 model.model3.json
        fallback   兜底静态图的地址，留空即「失败时什么都不显示」
@@ -23,17 +23,16 @@
   var WIDTH = DATA.width || 480, HEIGHT = DATA.height || 270;
   var MOBILE = !!DATA.mobile;
 
-  // 容器偏移也走同一常量 —— 两态都挂在它里面，容器一挪、画与模型一起挪。
+  // 容器偏移也走同一常量：两态都挂在它里面，容器一挪、画与模型一起挪。
   (function () {
     var el = document.getElementById('L2dCanvas');
     if (el) { el.style.right = MASCOT_RIGHT + 'px'; el.style.bottom = MASCOT_BOTTOM + 'px'; }
   })();
 
-  /* 能力检测。渲染器黑名单（/swiftshader|llvmpipe|softpipe|software|microsoft basic render/i）
-     已按产品决定移除 —— 软件渲染的机器（虚拟机 / 云桌面 / 远程桌面 / 老集显）也要能用，
-     代价是吃 CPU（已知并接受；限帧是现成的缓解手段）。剩下两条独立判断：
-       ① 拿不到 WebGL 上下文 —— 真的画不了；
-       ② hardwareConcurrency < 2 —— 单核机解不动 502 KB 贴图（与渲染器无关，别一起删）。
+  /* 能力检测。不设渲染器黑名单：软件渲染的机器（虚拟机 / 云桌面 / 远程桌面 / 老集显）
+     也要能用，代价是吃 CPU，限帧是现成的缓解手段。只留两条独立判断：
+       ① 拿不到 WebGL 上下文，真的画不了；
+       ② hardwareConcurrency < 2，单核机解不动 502 KB 贴图（与渲染器无关，别一起删）。
      三条失败路径都打 console.error 说明原因，正常路径一条日志都不打。 */
   function capable() {
     try {
@@ -56,7 +55,7 @@
 
   // 兜底图按需注入，不写在初始 HTML 里（否则会被无条件下载）。
   // 黑名单移除后只有完全没有 WebGL 的机器才会走到这里；它是安全网，metric 对齐那套别删。
-  // 本图 48,822 B（133×246，透明边已裁 —— 裁完反而比 41,826 B 大 7 KB，PNG 对大片平坦透明区
+  // 本图 48,822 B（133×246，透明边已裁。裁完反而比 41,826 B 大 7 KB，PNG 对大片平坦透明区
   // 压得更狠；但保留裁剪的理由是「盒 = 画」而不是体积）。懒加载路径，不进首屏。
   // ?nofallback 是对照开关：命中则不注入、只留一条说明，用来验证「禁用它屏幕不变 ⇒ 那是模型」。
   function noFallback() {
@@ -77,7 +76,7 @@
     img.src = FALLBACK;
     img.alt = '看板娘';
     // 高度走 MASCOT_H（与模型墨迹同一个常量）；max-height 而非 height，窄屏由 max-width 保比例收下来。
-    // ★ max-width 必须写 100%：100vw 含滚动条宽，而 right 贴的是 clientWidth，左缘会仍为负。
+    // max-width 必须写 100%：100vw 含滚动条宽，而 right 贴的是 clientWidth，左缘会仍为负。
     img.style.cssText = 'display:block; max-height:' + MASCOT_H + 'px; max-width:100%; width:auto; height:auto;';
     el.appendChild(img);
   }
@@ -93,7 +92,7 @@
   // 顺序有约束，不能只按体积排：Cubism Core 注册 window.Live2DCubismCore，
   // 而 pixi-live2d-display 的 cubism4 构建在模块求值时就去读它，排在它后面才认得模型。
   var LOAD = LIBS;
-  // 哪个 src 没下来 —— onerror 必须记下来：静默 next 会让库 404/被拦时不报也不兜底。
+  // 哪个 src 没下来。onerror 必须记下来：静默 next 会让库 404/被拦时不报也不兜底。
   var LOAD_FAILED = [];
   function loadAll(list, done) {
     var i = 0;
@@ -122,7 +121,7 @@
           sessionStorage.setItem('l2d-ua-skipped', '1');
           console.info('[看板娘] 按 UA 早退（移动端不显示）。UA = ' + navigator.userAgent);
         }
-      } catch (e) { /* 隐私模式下 sessionStorage 可能抛 —— 那就不去重，但仍要留一次原因 */ console.info('[看板娘] 按 UA 早退（移动端不显示）。UA = ' + navigator.userAgent); }
+      } catch (e) { /* 隐私模式下 sessionStorage 可能抛，那就不去重，但仍要留一次原因 */ console.info('[看板娘] 按 UA 早退（移动端不显示）。UA = ' + navigator.userAgent); }
       return;
     }
     var el = document.getElementById('L2dCanvas');
@@ -145,7 +144,7 @@
     canvas.style.height = 'auto';
     el.appendChild(canvas);
     // autoStart:false 只停 app.ticker；模型挂在 PIXI.Ticker.shared 上，那半还在跑，
-    // 会在我们不调用时推进模型（实测两次读数之间参数与画面都被冲掉）。真静止靠末尾的 shared.stop()。
+    // 会在调用方不再驱动时继续推进模型（实测两次读数之间参数与画面都被冲掉）。真静止靠末尾的 shared.stop()。
     var app = new PIXI.Application({ view: canvas, width: WIDTH, height: HEIGHT, backgroundAlpha: 0, autoStart: false });
     PIXI.live2d.Live2DModel.from(MODEL_BASE + '/model.model3.json').then(function (model) {
       var natW = (model.internalModel && model.internalModel.width)  || model.width  || WIDTH;
@@ -156,7 +155,7 @@
       app.stage.addChild(model);
       if (model.update) model.update(0);
       app.render();
-      // 目标：让模型的墨迹 bbox（readPixels 实测）与兜底图的画重合 —— 盒对盒，不是画对画。
+      // 目标：让模型的墨迹 bbox（readPixels 实测）与兜底图的画重合，盒对盒，不是画对画。
       // 保比例、禁止拉伸（长宽比差留下的 0.79px 如实报出）。取上下文要走 app.renderer.gl。
       (function alignToMetric() {
         var gl = (app.renderer && app.renderer.gl) || app.view.getContext('webgl2') || app.view.getContext('webgl');
@@ -207,7 +206,7 @@
             距底差: fin ? +(((HEIGHT - 1) - fin.y1) - 0).toFixed(2) : null,
           };
           // 四项差值每页自报（宽那项拿兜底图的画当参照；宽差就是那个 0.79px 的长宽比差）。
-          // 这段纯自报，要读兜底图才能算参照 —— 没配兜底图就没有参照，整段跳过（也别让
+          // 这段纯自报，要读兜底图才能算参照；没配兜底图就没有参照，整段跳过（也别让
           // img.src 拿到空串去请求文档本身）。
           if (FALLBACK) (function () {
             var im = new Image();
@@ -237,13 +236,13 @@
       })();
       window.l2d = { app: app, model: model, WIDTH: WIDTH, HEIGHT: HEIGHT };
       // 模型自带的 Motions / Expressions 都没有（model3.json 里没这两个键，EyeBlink.Ids 也空），
-      // 所以「不动」不是渲染坏了 —— 要动只能直接驱动参数（见下）。
+      // 所以「不动」不是渲染坏了，要动只能直接驱动参数（见下）。
       window.l2d.static = true;
 
       /* 驱动参数的唯一有效路径（实测过三条，只有这条生效）：
              cm._parameterValues[i] = v  →  cm.update()  →  app.render()
          · m.update(0) 不传播参数（闭眼实测 0 像素，cm.update() 是 3455 像素）；
-         · cm.update() 只有第一次会动画面 —— 所以下面先预热 3 次越过它。 */
+         · cm.update() 只有第一次会动画面，所以下面先预热 3 次越过它。 */
       var cm = model.internalModel.coreModel;
       function setParam(name, v) {
         var i = cm._parameterIds.indexOf(name);
@@ -257,10 +256,10 @@
       }
       for (var w = 0; w < 3; w++) { cm.update(); app.render(); }   // 越过 cm.update() 的首次效应
 
-      // 指针跟随：只驱动眼球（ParamEyeBallX/Y）—— 实测 ±1 就饱和，映射压在 [-1,1]。
+      // 指针跟随：只驱动眼球（ParamEyeBallX/Y），实测 ±1 就饱和，映射压在 [-1,1]。
       // 侧倾（ParamAngleZ / ParamBodyAngleZ，幅度 3465 / 9272 像素）与呼吸（ParamBreath）
       // 刻意不做，留作后续选项。
-      // ★ 不按 prefers-reduced-motion 关：这是用户输入的直接反馈（跟手），不是自动播放的动画；
+      // 不按 prefers-reduced-motion 关：这是用户输入的直接反馈（跟手），不是自动播放的动画；
       //   跑马灯才是自动播放、所以在 reduce 下关掉。别把两者"统一"。
       var wantX = 0, wantY = 0, queued = false;
       function schedule() {
